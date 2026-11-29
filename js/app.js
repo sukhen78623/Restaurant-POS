@@ -1,0 +1,83 @@
+// App start: opens the local database, shows the right screen for the address in the browser bar.
+import { openIndexedDb } from './core/db.js';
+import { createServices } from './services/index.js';
+import { h, setKids, showError } from './ui/dom.js';
+import { dashboardScreen } from './screens/dashboard.js';
+import { newOrderScreen } from './screens/newOrder.js';
+import { orderScreen } from './screens/order.js';
+import { reviewScreen } from './screens/review.js';
+import { ordersScreen } from './screens/orders.js';
+import { menuScreen } from './screens/menu.js';
+import { settingsScreen } from './screens/settings.js';
+
+const app = document.getElementById('app');
+let svc = null;
+let renderToken = 0;
+
+const NAV = [
+  ['#/', 'Home'],
+  ['#/orders', 'Orders'],
+  ['#/menu', 'Menu'],
+  ['#/settings', 'Settings'],
+];
+
+const ROUTES = [
+  { re: /^#\/?$/, screen: dashboardScreen, nav: '#/' },
+  { re: /^#\/orders$/, screen: ordersScreen, nav: '#/orders' },
+  { re: /^#\/menu$/, screen: menuScreen, nav: '#/menu' },
+  { re: /^#\/settings$/, screen: settingsScreen, nav: '#/settings' },
+  { re: /^#\/new$/, screen: newOrderScreen, nav: null },
+  { re: /^#\/order\/([^/]+)$/, screen: orderScreen, nav: null },
+  { re: /^#\/order\/([^/]+)\/review$/, screen: reviewScreen, nav: null },
+];
+
+export function go(hash, { replace = false } = {}) {
+  if (replace) {
+    history.replaceState(null, '', hash);
+    render();
+  } else if (location.hash !== hash) {
+    location.hash = hash; // the browser then tells us the address changed, and we draw the screen
+  } else {
+    render();
+  }
+}
+
+async function render() {
+  if (!svc) return;
+  const token = ++renderToken;
+  const hash = location.hash || '#/';
+  const route = ROUTES.find((r) => r.re.test(hash)) || ROUTES[0];
+  const params = (hash.match(route.re) || []).slice(1);
+  try {
+    const rerender = () => render();
+    const content = await route.screen({ svc, go, params, rerender });
+    if (token !== renderToken) return; // a newer screen was requested meanwhile
+    const parts = [content];
+    if (route.nav !== null) {
+      parts.push(h('nav', { class: 'nav', 'aria-label': 'Main' }, NAV.map(([href, label]) => h('a', { href, class: route.nav === href ? 'on' : '' }, label))));
+    }
+    setKids(app, ...parts);
+  } catch (err) {
+    showError(err);
+  }
+}
+
+async function start() {
+  try {
+    const db = await openIndexedDb();
+    svc = createServices(db);
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    window.addEventListener('hashchange', render);
+    await render();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  } catch (err) {
+    console.error(err);
+    setKids(app, 
+      h('div', { class: 'fatal' }, h('div', { class: 'title' }, 'This app cannot start'), h('div', { class: 'muted', style: 'font-size:15px' }, (err && err.message) || 'Please use an up-to-date Chrome or Safari and make sure private browsing is off.')),
+    );
+  }
+}
+
+start();
