@@ -3,19 +3,47 @@ import { h, guarded, openModal, modalButton, cancelButton, askText, confirmBox, 
 import { formatPaise, parseRupees } from '../core/money.js';
 import { orderTitle, statusTag, timeText } from '../ui/format.js';
 import { AppError } from '../core/errors.js';
+import { newId } from '../core/ids.js';
+import { ticketHeading, ticketInfo, ticketTime } from '../ui/kotText.js';
 
 export async function reviewScreen({ svc, go, params }) {
   const orderId = params[0];
   let order = await svc.orders.getOrder(orderId);
   if (!order) return h('div', { class: 'screen' }, h('div', { class: 'card' }, 'This order was not found.'), h('button', { class: 'btn full', style: 'margin-top:12px', onclick: () => go('#/') }, 'Home'));
   const settings = await svc.settings.get();
+  let kots = await svc.kots.listForOrder(orderId);
+  let sendKey = newId(); // one key per Send tap: a double tap can only make one set of tickets
   const root = h('div', { style: 'display:flex;flex-direction:column;flex:1;min-height:0' });
   const body = h('div', { class: 'screen' });
 
   const refresh = async () => {
     order = await svc.orders.getOrder(orderId);
+    kots = await svc.kots.listForOrder(orderId);
     render();
   };
+
+  function showTicket(t) {
+    openModal({
+      title: ticketHeading(t),
+      body: h(
+        'div',
+        null,
+        h('div', { class: 'muted', style: 'font-size:14px' }, `${ticketInfo(t)} · ${ticketTime(t)}`),
+        h('div', { class: 'list', style: 'margin-top:10px' }, t.items.map((i) => h('div', { class: 'row', style: 'min-height:48px' }, h('div', null, h('div', { class: 'name' }, `${i.qty} × ${i.name}`), t.kind === 'master' ? h('div', { class: 'meta' }, i.sectionName) : null, i.note ? h('div', { class: 'meta' }, `Note: ${i.note}`) : null)))),
+        t.orderNote ? h('div', { class: 'card muted', style: 'margin-top:10px' }, `Order note: ${t.orderNote}`) : null,
+        h('div', { class: 'note-box' }, 'This ticket is saved. Printing is connected in the printer step.'),
+      ),
+      actions: [cancelButton('Close')],
+    });
+  }
+
+  const sendToKitchen = guarded(async () => {
+    const result = await svc.kots.createKots({ orderId, requestKey: sendKey });
+    sendKey = newId();
+    const names = result.tickets.filter((t) => t.kind === 'section').map((t) => t.sectionName).join(', ');
+    toast(`KOT #${result.kotNo} saved for ${names}.`);
+    await refresh();
+  });
 
   const setQty = (lineId, qty) => guarded(async () => {
     await svc.orders.changeQty(orderId, lineId, qty);
@@ -120,12 +148,21 @@ export async function reviewScreen({ svc, go, params }) {
     const t = order.totals;
     const open = order.status === 'open';
     const tag = statusTag(order);
+    const unsentCount = order.items.filter((l) => !l.kotId).length;
     const taxLabel = t.taxBreakdown.length === 0 ? 'GST' : t.taxBreakdown.map((g) => `GST ${g.rate}%`).join(', ');
     setKids(body, 
       h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('div', { class: 'muted' }, `${orderTitle(order)} · ${timeText(order.createdAt)}`), h('div', { class: `tag ${tag.cls}` }, tag.text)),
       order.status === 'cancelled' ? h('div', { class: 'card', style: 'margin-top:8px;background:var(--bad-bg);border-color:var(--bad-bg);color:var(--bad);font-weight:600' }, `Cancelled: ${order.cancelReason}`) : null,
       h('div', { style: 'margin-top:10px' }, order.items.length === 0 ? h('div', { class: 'card muted' }, 'No items in this order.') : h('div', { class: 'list' }, order.items.map(lineRow))),
       open ? h('button', { class: 'btn outline full', style: 'margin-top:10px', onclick: () => go(`#/order/${orderId}`) }, '+ Add more items') : null,
+      open && unsentCount > 0 ? h('button', { class: 'btn big full', style: 'margin-top:10px', onclick: sendToKitchen }, `Send to kitchen (${unsentCount} new item${unsentCount === 1 ? '' : 's'})`) : null,
+      kots.length
+        ? h('div', { style: 'margin-top:14px' },
+            h('h2', null, 'Kitchen tickets'),
+            h('div', { class: 'list' }, kots.map((t) => h('button', { class: 'row tap', onclick: () => showTicket(t) },
+              h('div', null, h('div', { class: 'name', style: 'font-size:15px' }, ticketHeading(t)), h('div', { class: 'meta' }, `${t.items.length} item${t.items.length === 1 ? '' : 's'} · ${ticketTime(t)}`)),
+              h('div', { class: 'tag ' + (t.printStatus === 'printed' ? 'ok' : 'open') }, t.printStatus === 'printed' ? 'Printed' : 'Not printed'))))) 
+        : null,
       order.note ? h('div', { class: 'card muted', style: 'margin-top:10px' }, `Order note: ${order.note}`) : null,
       h(
         'div',
@@ -143,7 +180,7 @@ export async function reviewScreen({ svc, go, params }) {
             h('button', { class: 'btn outline small', onclick: editOrderNote }, order.note ? 'Edit order note' : 'Add order note'),
           )
         : null,
-      open ? h('div', { class: 'note-box' }, `Kitchen tickets, bill printing and payments are coming in the next phases. Orders stay open until then. ${settings.restaurantName ? '' : ''}`) : null,
+      open ? h('div', { class: 'note-box' }, 'Bill printing and payments are coming in the next phases. Orders stay open until then.') : null,
       open ? h('button', { class: 'btn danger full', style: 'margin-top:14px', onclick: cancel }, 'Cancel order') : null,
     );
   }

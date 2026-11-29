@@ -5,7 +5,8 @@ import { AppError } from '../core/errors.js';
 import { TAX_RATES } from '../services/menu.js';
 
 export async function menuScreen({ svc, rerender }) {
-  const [categories, items] = await Promise.all([svc.menu.listCategories(), svc.menu.listItems()]);
+  const [categories, items, sections] = await Promise.all([svc.menu.listCategories(), svc.menu.listItems(), svc.sections.listSections()]);
+  const sectionName = (id) => (sections.find((x) => x.id === id) || {}).name || '';
   const catName = (id) => (categories.find((c) => c.id === id) || {}).name || '';
   let filter = menuScreen.lastFilter || null;
   if (filter && !categories.some((c) => c.id === filter)) filter = null;
@@ -81,7 +82,7 @@ export async function menuScreen({ svc, rerender }) {
               h(
                 'div',
                 { class: 'row' },
-                h('div', { class: 'name' }, c.name),
+                h('div', null, h('div', { class: 'name' }, c.name), sections.length > 1 ? h('div', { class: 'meta' }, `Section: ${sectionName(c.sectionId)}`) : null),
                 h(
                   'div',
                   { style: 'display:flex;gap:6px' },
@@ -106,12 +107,13 @@ export async function menuScreen({ svc, rerender }) {
     };
     paint();
     const input = h('input', { class: 't', type: 'text', placeholder: 'New category name', maxlength: '40' });
+    const secSel = h('select', { class: 't' }, sections.map((x) => h('option', { value: x.id, selected: x.isDefault }, x.name)));
     closeFn = openModal({
       title: 'Categories',
-      body: h('div', null, list, h('label', { class: 'f' }, 'Add a category'), input),
+      body: h('div', null, list, h('label', { class: 'f' }, 'Add a category'), input, sections.length > 1 ? h('div', null, h('label', { class: 'f' }, 'Print section'), secSel) : null),
       actions: [
         modalButton('Add category', async () => {
-          await svc.menu.addCategory(input.value);
+          await svc.menu.addCategory(input.value, secSel.value || null);
           input.value = '';
           await paint();
           await rerender();
