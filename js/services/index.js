@@ -3,6 +3,8 @@ import { createSettingsService } from './settings.js';
 import { createMenuService } from './menu.js';
 import { createOrderService } from './orders.js';
 import { createTablesService } from './tables.js';
+import { createSectionsService } from './sections.js';
+import { createKotService } from './kots.js';
 
 export function createServices(db) {
   return {
@@ -11,5 +13,7 @@ export function createServices(db) {
     menu: createMenuService(db),
     orders: createOrderService(db),
     tables: createTablesService(db),
+    sections: createSectionsService(db),
+    kots: createKotService(db),
   };
 }

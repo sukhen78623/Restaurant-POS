@@ -15,6 +15,8 @@ export const DEFAULT_SETTINGS = {
   tableCount: 10, // only used once, to create the first tables; tables are now managed in the tables service
   logo: '', // small picture saved on the device as text (data URL)
   tablesSeeded: false,
+  sectionsSeeded: false,
+  masterKotEnabled: false, // also print one KOT with every item together, on the master printer
 };
 
 export function createSettingsService(db) {
@@ -40,6 +42,7 @@ export function createSettingsService(db) {
       for (const k of ['address', 'phone', 'fssai', 'gstin', 'footerMessage']) {
         next[k] = String(next[k] ?? '').trim();
       }
+      next.masterKotEnabled = !!next.masterKotEnabled;
       next.logo = String(next.logo || '');
       if (next.logo && !/^data:image\/(png|jpeg|webp);base64,/.test(next.logo)) {
         throw new AppError('This logo picture is not supported. Please choose another one.');

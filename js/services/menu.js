@@ -15,17 +15,22 @@ export function createMenuService(db) {
     return all.filter((c) => !c.deleted).sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
   }
 
-  async function addCategory(name) {
+  // sectionId: where this category's items are sent for printing (Kitchen, Bar...). Empty = the default section.
+  async function addCategory(name, sectionId = null) {
     const clean = String(name || '').trim();
     if (!clean) throw new AppError('Please type a category name.');
-    return db.tx(['categories'], 'readwrite', async (s) => {
+    return db.tx(['categories', 'sections'], 'readwrite', async (s) => {
       const all = (await s.categories.getAll()).filter((c) => !c.deleted);
       if (all.some((c) => same(c.name, clean))) throw new AppError('This category already exists.');
+      const sections = (await s.sections.getAll()).filter((x) => !x.deleted);
+      const chosen = sectionId ? sections.find((x) => x.id === sectionId) : sections.find((x) => x.isDefault);
+      if (sectionId && !chosen) throw new AppError('This section was not found.', 'not_found');
       const now = Date.now();
       const cat = {
         id: newId(),
         name: clean,
         sortOrder: all.reduce((m, c) => Math.max(m, c.sortOrder), 0) + 1,
+        sectionId: chosen ? chosen.id : null,
         deleted: false,
         createdAt: now,
         updatedAt: now,

@@ -117,6 +117,23 @@ export function createOrderService(db) {
         throw new AppError('This item was already sent to the kitchen. Use cancel with a reason instead.', 'locked');
       }
       const now = Date.now();
+      if (line.kotId) {
+        // More of an item already sent: the extra quantity becomes its own new line, so the next kitchen ticket carries only the extra.
+        if (qty === line.qty) return line;
+        const extra = qty - line.qty;
+        const all = await s.order_items.getAllByIndex('orderId', orderId);
+        const waiting = all.find((l) => l.id !== line.id && l.menuItemId === line.menuItemId && !l.kotId && !l.note && !l.removed);
+        let extraLine;
+        if (waiting) {
+          if (waiting.qty + extra > 99) throw new AppError('Quantity cannot be more than 99.');
+          extraLine = { ...waiting, qty: waiting.qty + extra, updatedAt: now };
+        } else {
+          extraLine = { ...line, id: newId(), qty: extra, note: '', kotId: null, createdAt: now, updatedAt: now };
+        }
+        await s.order_items.put(extraLine);
+        await s.orders.put({ ...order, updatedAt: now });
+        return extraLine;
+      }
       const next = qty === 0 ? { ...line, qty: 0, removed: true, updatedAt: now } : { ...line, qty, updatedAt: now };
       await s.order_items.put(next);
       await s.orders.put({ ...order, updatedAt: now });
