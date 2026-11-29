@@ -9,6 +9,7 @@ import { reviewScreen } from './screens/review.js';
 import { ordersScreen } from './screens/orders.js';
 import { menuScreen } from './screens/menu.js';
 import { settingsScreen } from './screens/settings.js';
+import { tablesScreen } from './screens/tables.js';
 
 const app = document.getElementById('app');
 let svc = null;
@@ -26,6 +27,7 @@ const ROUTES = [
   { re: /^#\/orders$/, screen: ordersScreen, nav: '#/orders' },
   { re: /^#\/menu$/, screen: menuScreen, nav: '#/menu' },
   { re: /^#\/settings$/, screen: settingsScreen, nav: '#/settings' },
+  { re: /^#\/tables$/, screen: tablesScreen, nav: '#/settings' },
   { re: /^#\/new$/, screen: newOrderScreen, nav: null },
   { re: /^#\/order\/([^/]+)$/, screen: orderScreen, nav: null },
   { re: /^#\/order\/([^/]+)\/review$/, screen: reviewScreen, nav: null },
@@ -66,6 +68,7 @@ async function start() {
   try {
     const db = await openIndexedDb();
     svc = createServices(db);
+    await svc.tables.ensureSeeded(); // first run after this update: turns the old "number of tables" into real tables
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     window.addEventListener('hashchange', render);
     await render();
