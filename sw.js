@@ -1,6 +1,6 @@
 // Keeps the app files on the device so it opens with no internet.
 // Bump VERSION whenever any app file changes, so phones pick up the new files.
-const VERSION = 'pos-v3-5';
+const VERSION = 'pos-v3-6';
 const FILES = [
   './',
   'index.html',
@@ -33,6 +33,7 @@ const FILES = [
   'js/screens/settings.js',
   'js/screens/tables.js',
   'js/screens/sections.js',
+  'js/screens/reports.js',
 ];
 
 self.addEventListener('install', (e) => {
