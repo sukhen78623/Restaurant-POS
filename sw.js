@@ -1,6 +1,6 @@
 // Keeps the app files on the device so it opens with no internet.
 // Bump VERSION whenever any app file changes, so phones pick up the new files.
-const VERSION = 'pos-v3-4';
+const VERSION = 'pos-v3-5';
 const FILES = [
   './',
   'index.html',
