@@ -11,6 +11,7 @@ import { menuScreen } from './screens/menu.js';
 import { settingsScreen } from './screens/settings.js';
 import { tablesScreen } from './screens/tables.js';
 import { sectionsScreen } from './screens/sections.js';
+import { reportsScreen } from './screens/reports.js';
 
 const app = document.getElementById('app');
 let svc = null;
@@ -20,6 +21,7 @@ const NAV = [
   ['#/', 'Home'],
   ['#/orders', 'Orders'],
   ['#/menu', 'Menu'],
+  ['#/reports', 'Reports'],
   ['#/settings', 'Settings'],
 ];
 
@@ -27,6 +29,7 @@ const ROUTES = [
   { re: /^#\/?$/, screen: dashboardScreen, nav: '#/' },
   { re: /^#\/orders$/, screen: ordersScreen, nav: '#/orders' },
   { re: /^#\/menu$/, screen: menuScreen, nav: '#/menu' },
+  { re: /^#\/reports$/, screen: reportsScreen, nav: '#/reports' },
   { re: /^#\/settings$/, screen: settingsScreen, nav: '#/settings' },
   { re: /^#\/sections$/, screen: sectionsScreen, nav: '#/settings' },
   { re: /^#\/tables$/, screen: tablesScreen, nav: '#/settings' },
