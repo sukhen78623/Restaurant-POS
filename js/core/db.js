@@ -5,7 +5,7 @@
 // Two versions exist: the real browser database (IndexedDB) and an in-memory copy used by tests.
 
 export const DB_NAME = 'restaurant-pos';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 export const SCHEMA = {
   settings: { keyPath: 'id', indexes: [] },
@@ -21,6 +21,8 @@ export const SCHEMA = {
   },
   order_items: { keyPath: 'id', indexes: [{ name: 'orderId', keyPath: 'orderId', unique: false }] },
   counters: { keyPath: 'id', indexes: [] },
+  areas: { keyPath: 'id', indexes: [] },
+  tables: { keyPath: 'id', indexes: [{ name: 'areaId', keyPath: 'areaId', unique: false }] },
 };
 
 // ---------- Real browser database ----------
