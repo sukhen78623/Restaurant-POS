@@ -5,6 +5,7 @@ import { resizeImageToDataUrl } from '../ui/image.js';
 export async function settingsScreen({ svc, go, rerender }) {
   const s = await svc.settings.get();
   const areas = await svc.tables.listAreasWithTables();
+  const sections = await svc.sections.listSections();
   const tableTotal = areas.reduce((a, x) => a + x.tables.length, 0);
   const field = (label, key, { optional = true, placeholder = '', type = 'text' } = {}) => {
     const input = h('input', { class: 't', type, value: s[key], placeholder, maxlength: '120', id: `f-${key}` });
@@ -41,6 +42,14 @@ export async function settingsScreen({ svc, go, rerender }) {
   });
   paintLogo();
   let taxMode = s.taxMode;
+  let masterKot = !!s.masterKotEnabled;
+  const masterSeg = h('div', { class: 'seg', style: 'grid-template-columns:repeat(2,minmax(0,1fr))' });
+  const paintMaster = () =>
+    setKids(masterSeg,
+      h('button', { type: 'button', class: !masterKot ? 'on' : '', onclick: () => { masterKot = false; paintMaster(); } }, 'Off'),
+      h('button', { type: 'button', class: masterKot ? 'on' : '', onclick: () => { masterKot = true; paintMaster(); } }, 'On'),
+    );
+  paintMaster();
 
   const seg = h('div', { class: 'seg', style: 'grid-template-columns:repeat(2,minmax(0,1fr))' });
   const paint = () =>
@@ -59,6 +68,7 @@ export async function settingsScreen({ svc, go, rerender }) {
       gstin: gstin.input.value,
       footerMessage: footer.input.value,
       logo,
+      masterKotEnabled: masterKot,
       taxMode,
     });
     toast('Settings saved.');
@@ -80,6 +90,13 @@ export async function settingsScreen({ svc, go, rerender }) {
     seg,
     h('div', { class: 'muted', style: 'margin-top:4px' }, 'This applies to new orders. Existing orders keep the setting they started with.'),
     footer.row,
+    h('label', { class: 'f' }, 'Print sections'),
+    h('button', { type: 'button', class: 'row tap card', style: 'min-height:56px', onclick: () => go('#/sections') },
+      h('div', null, h('div', { class: 'name' }, 'Sections (Kitchen, Bar...)'), h('div', { class: 'meta' }, sections.map((x) => x.name).join(', '))),
+      h('div', { class: 'muted' }, '›')),
+    h('label', { class: 'f' }, 'Master KOT'),
+    masterSeg,
+    h('div', { class: 'muted', style: 'margin-top:4px' }, 'On: every time you send items to the kitchen, one extra ticket with all the items together is also made, for the master printer.'),
     h('label', { class: 'f' }, 'Tables'),
     h('button', { type: 'button', class: 'row tap card', style: 'min-height:56px', onclick: () => go('#/tables') },
       h('div', null, h('div', { class: 'name' }, 'Areas and tables'), h('div', { class: 'meta' }, `${areas.length} area${areas.length === 1 ? '' : 's'} · ${tableTotal} table${tableTotal === 1 ? '' : 's'}`)),
