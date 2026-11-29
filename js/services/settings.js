@@ -12,7 +12,9 @@ export const DEFAULT_SETTINGS = {
   gstin: '',
   taxMode: 'inclusive', // 'inclusive' = menu prices already contain GST, 'exclusive' = GST added on top
   footerMessage: 'Thank you! Visit again.',
-  tableCount: 10,
+  tableCount: 10, // only used once, to create the first tables; tables are now managed in the tables service
+  logo: '', // small picture saved on the device as text (data URL)
+  tablesSeeded: false,
 };
 
 export function createSettingsService(db) {
@@ -38,6 +40,11 @@ export function createSettingsService(db) {
       for (const k of ['address', 'phone', 'fssai', 'gstin', 'footerMessage']) {
         next[k] = String(next[k] ?? '').trim();
       }
+      next.logo = String(next.logo || '');
+      if (next.logo && !/^data:image\/(png|jpeg|webp);base64,/.test(next.logo)) {
+        throw new AppError('This logo picture is not supported. Please choose another one.');
+      }
+      if (next.logo.length > 400000) throw new AppError('This logo is too large. Please choose a smaller picture.');
       await s.settings.put(next);
       return next;
     });
