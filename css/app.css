@@ -60,7 +60,7 @@ h2 { font-size: 16px; margin: 18px 0 8px; }
 .seg button { min-height: 52px; border-radius: 10px; border: 1px solid var(--line-strong); background: #fff; font-weight: 600; font-size: 14px; }
 .seg button.on { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
 .tables { display: flex; flex-wrap: wrap; gap: 6px; }
-.tables button { width: 48px; height: 48px; border-radius: 10px; border: 1px solid var(--line-strong); background: #fff; font-weight: 600; }
+.tables button { min-width: 48px; padding: 0 12px; height: 48px; border-radius: 10px; border: 1px solid var(--line-strong); background: #fff; font-weight: 600; }
 .tables button.on { background: #111827; color: #fff; border-color: #111827; }
 .tables button.wide { width: auto; padding: 0 14px; }
 
@@ -127,3 +127,10 @@ textarea.t { padding: 10px 12px; min-height: 80px; }
 @media (min-width: 900px) {
   .split { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
 }
+
+/* Phase 3b: logo and table areas */
+.logo-box { width: 96px; height: 96px; flex: none; border: 1px dashed var(--line-strong); border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #fff; padding: 6px; }
+.logo-img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.brand-logo { width: 44px; height: 44px; object-fit: contain; border-radius: 8px; flex: none; }
+.tables button.busy { border-color: #d97706; background: #fffbeb; color: #92400e; }
+.tables button.busy.on { background: #111827; color: #fff; border-color: #111827; }
