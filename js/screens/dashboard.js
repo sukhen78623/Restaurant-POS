@@ -18,7 +18,9 @@ export async function dashboardScreen({ svc, go }) {
     h(
       'div',
       { style: 'display:flex;justify-content:space-between;align-items:flex-start;gap:8px' },
-      h('div', null, h('div', { class: 'muted', style: 'font-weight:500' }, settings.restaurantName), h('div', { class: 'title', style: 'margin:0' }, 'Today')),
+      h('div', { style: 'display:flex;gap:10px;align-items:center;min-width:0' },
+        settings.logo ? h('img', { src: settings.logo, alt: '', class: 'brand-logo' }) : null,
+        h('div', null, h('div', { class: 'muted', style: 'font-weight:500' }, settings.restaurantName), h('div', { class: 'title', style: 'margin:0' }, 'Today'))),
       h('div', { class: 'pill' }, h('i'), 'Saved on this device'),
     ),
     h('button', { class: 'btn big full', style: 'margin-top:12px', onclick: () => go('#/new') }, '+ New Order'),

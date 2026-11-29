@@ -3,7 +3,9 @@ import { newId } from '../core/ids.js';
 import { ORDER_TYPES, ORDER_TYPE_LABEL } from '../services/orders.js';
 
 export async function newOrderScreen({ svc, go }) {
-  const settings = await svc.settings.get();
+  const [areas, openOrders] = await Promise.all([svc.tables.listAreasWithTables(), svc.orders.listOrders({ status: 'open' })]);
+  const busy = new Set(openOrders.filter((o) => o.type === 'dine_in' && o.tableNo).map((o) => o.tableNo));
+  let areaId = (areas.find((a) => a.tables.length) || areas[0] || {}).id || null;
   // One key per time this screen is opened: tapping Start twice can only ever make one order.
   const requestKey = newId();
   let type = 'dine_in';
@@ -44,14 +46,20 @@ export async function newOrderScreen({ svc, go }) {
             'div',
             null,
             h('label', { class: 'f' }, 'Table ', h('small', null, '· optional')),
+            areas.length > 1
+              ? h('div', { class: 'chips', style: 'margin-bottom:8px' }, areas.map((a) => h('button', { type: 'button', class: 'chip' + (a.id === areaId ? ' on' : ''), onclick: () => { areaId = a.id; render(); } }, a.name)))
+              : null,
             h(
               'div',
               { class: 'tables' },
               h('button', { type: 'button', class: 'wide' + (tableNo === null ? ' on' : ''), onclick: () => { tableNo = null; render(); } }, 'No table'),
-              Array.from({ length: settings.tableCount }, (_, i) => String(i + 1)).map((n) =>
-                h('button', { type: 'button', class: tableNo === n ? 'on' : '', onclick: () => { tableNo = n; render(); } }, n),
+              ((areas.find((a) => a.id === areaId) || { tables: [] }).tables).map((t) =>
+                h('button', { type: 'button', class: [tableNo === t.label ? 'on' : '', busy.has(t.label) ? 'busy' : ''].filter(Boolean).join(' '), onclick: () => { tableNo = t.label; render(); } }, t.label),
               ),
             ),
+            areas.every((a) => a.tables.length === 0)
+              ? h('div', { class: 'muted', style: 'margin-top:8px' }, 'No tables yet. Add them in Settings › Areas and tables.')
+              : busy.size > 0 ? h('div', { class: 'muted', style: 'margin-top:8px;font-size:12px' }, 'Orange table = already has an open order.') : null,
           )
         : null,
       h('button', { class: 'btn big full', style: 'margin-top:24px', onclick: start }, 'Start order'),

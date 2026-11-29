@@ -1,8 +1,11 @@
 // Restaurant profile and tax. Only the restaurant name is required; everything else is optional.
 import { h, guarded, toast, setKids } from '../ui/dom.js';
+import { resizeImageToDataUrl } from '../ui/image.js';
 
-export async function settingsScreen({ svc, rerender }) {
+export async function settingsScreen({ svc, go, rerender }) {
   const s = await svc.settings.get();
+  const areas = await svc.tables.listAreasWithTables();
+  const tableTotal = areas.reduce((a, x) => a + x.tables.length, 0);
   const field = (label, key, { optional = true, placeholder = '', type = 'text' } = {}) => {
     const input = h('input', { class: 't', type, value: s[key], placeholder, maxlength: '120', id: `f-${key}` });
     return { input, row: h('div', null, h('label', { class: 'f', for: `f-${key}` }, label, optional ? h('small', null, ' · optional') : null), input) };
@@ -13,7 +16,30 @@ export async function settingsScreen({ svc, rerender }) {
   const fssai = field('FSSAI number', 'fssai');
   const gstin = field('GSTIN', 'gstin');
   const footer = field('Receipt footer message', 'footerMessage', { optional: false });
-  const tables = field('Number of tables', 'tableCount', { optional: false, type: 'number' });
+  let logo = s.logo || '';
+  const preview = h('div', { class: 'logo-box' });
+  const logoButtons = h('div', { style: 'display:flex;gap:8px;flex-direction:column;flex:1' });
+  const paintLogo = () => {
+    setKids(preview, logo ? h('img', { src: logo, alt: 'Restaurant logo', class: 'logo-img' }) : h('div', { class: 'muted', style: 'font-size:12px;text-align:center' }, 'No logo'));
+    setKids(logoButtons,
+      h('button', { type: 'button', class: 'btn outline', onclick: () => picker.click() }, logo ? 'Change logo' : 'Choose logo'),
+      logo ? h('button', { type: 'button', class: 'btn outline', onclick: () => { logo = ''; paintLogo(); } }, 'Remove logo') : null,
+    );
+  };
+  const picker = h('input', {
+    type: 'file',
+    accept: 'image/*',
+    style: 'display:none',
+    onchange: guarded(async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      logo = await resizeImageToDataUrl(f);
+      e.target.value = '';
+      paintLogo();
+      toast('Logo ready. Tap Save to keep it.');
+    }),
+  });
+  paintLogo();
   let taxMode = s.taxMode;
 
   const seg = h('div', { class: 'seg', style: 'grid-template-columns:repeat(2,minmax(0,1fr))' });
@@ -32,7 +58,7 @@ export async function settingsScreen({ svc, rerender }) {
       fssai: fssai.input.value,
       gstin: gstin.input.value,
       footerMessage: footer.input.value,
-      tableCount: Number(tables.input.value),
+      logo,
       taxMode,
     });
     toast('Settings saved.');
@@ -44,6 +70,8 @@ export async function settingsScreen({ svc, rerender }) {
     { class: 'screen' },
     h('div', { class: 'title' }, 'Settings'),
     h('div', { class: 'muted' }, 'Only the restaurant name is needed to bill.'),
+    h('label', { class: 'f' }, 'Logo', h('small', null, ' · optional')),
+    h('div', { style: 'display:flex;gap:12px;align-items:center' }, preview, logoButtons, picker),
     name.row,
     address.row,
     phone.row,
@@ -51,9 +79,12 @@ export async function settingsScreen({ svc, rerender }) {
     h('label', { class: 'f' }, 'Menu prices'),
     seg,
     h('div', { class: 'muted', style: 'margin-top:4px' }, 'This applies to new orders. Existing orders keep the setting they started with.'),
-    tables.row,
     footer.row,
+    h('label', { class: 'f' }, 'Tables'),
+    h('button', { type: 'button', class: 'row tap card', style: 'min-height:56px', onclick: () => go('#/tables') },
+      h('div', null, h('div', { class: 'name' }, 'Areas and tables'), h('div', { class: 'meta' }, `${areas.length} area${areas.length === 1 ? '' : 's'} · ${tableTotal} table${tableTotal === 1 ? '' : 's'}`)),
+      h('div', { class: 'muted' }, '›')),
     h('button', { class: 'btn big full', style: 'margin-top:20px', onclick: save }, 'Save'),
-    h('div', { class: 'note-box' }, 'Logo, printers, reprint limits and password protection arrive in the later phases where they are used.'),
+    h('div', { class: 'note-box' }, 'Printers, reprint limits and password protection arrive in the later phases where they are used.'),
   );
 }
