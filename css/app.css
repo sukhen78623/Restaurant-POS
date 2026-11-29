@@ -98,7 +98,7 @@ h2 { font-size: 16px; margin: 18px 0 8px; }
 .totals .grand { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; font-size: 20px; font-weight: 700; }
 
 .bottom { padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #d1d5db; }
-.nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #fff; border-top: 1px solid #d1d5db; padding-bottom: env(safe-area-inset-bottom); }
+.nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #fff; border-top: 1px solid #d1d5db; padding-bottom: env(safe-area-inset-bottom); }
 .nav a { text-align: center; padding: 14px 0; font-size: 13px; font-weight: 500; color: #374151; text-decoration: none; margin-top: -1px; border-top: 3px solid transparent; }
 .nav a.on { color: var(--brand); font-weight: 700; border-top-color: var(--brand); }
 
