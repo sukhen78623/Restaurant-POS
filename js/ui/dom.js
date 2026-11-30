@@ -152,3 +152,39 @@ export function confirmBox({ title, message, confirm = 'Yes', danger = false }) 
     });
   });
 }
+
+// Asks for a reason and/or the password. Returns { reason, password } or null if the person goes back.
+export function askAuth({ title, message = '', reasonLabel = null, reasonPlaceholder = '', needPassword = false, confirm = 'Continue', danger = false }) {
+  return new Promise((resolve) => {
+    const reason = reasonLabel ? h('input', { class: 't', type: 'text', maxlength: '120', placeholder: reasonPlaceholder }) : null;
+    const pw = needPassword ? h('input', { class: 't', type: 'password', autocomplete: 'off', placeholder: 'Password' }) : null;
+    const problem = h('div', { class: 'err', role: 'alert' });
+    let done = false;
+    const finish = (v) => {
+      if (done) return;
+      done = true;
+      resolve(v);
+    };
+    openModal({
+      title,
+      body: h('div', null, message ? h('p', { class: 'muted', style: 'font-size:15px;margin-bottom:8px' }, message) : null, reason ? h('div', null, h('label', { class: 'f' }, reasonLabel), reason) : null, pw ? h('div', null, h('label', { class: 'f' }, 'Password'), pw) : null, problem),
+      actions: [
+        modalButton(confirm, () => {
+          if (reason && !reason.value.trim()) {
+            problem.textContent = 'Please give a reason.';
+            reason.focus();
+            return false;
+          }
+          if (pw && !pw.value) {
+            problem.textContent = 'Please type the password.';
+            pw.focus();
+            return false;
+          }
+          finish({ reason: reason ? reason.value.trim() : '', password: pw ? pw.value : '' });
+        }, danger ? 'danger' : ''),
+        cancelButton('Go back'),
+      ],
+      onClose: () => finish(null),
+    });
+  });
+}
