@@ -5,7 +5,7 @@
 // Two versions exist: the real browser database (IndexedDB) and an in-memory copy used by tests.
 
 export const DB_NAME = 'restaurant-pos';
-export const DB_VERSION = 4;
+export const DB_VERSION = 6;
 
 export const SCHEMA = {
   settings: { keyPath: 'id', indexes: [] },
@@ -23,6 +23,33 @@ export const SCHEMA = {
   counters: { keyPath: 'id', indexes: [] },
   areas: { keyPath: 'id', indexes: [] },
   sections: { keyPath: 'id', indexes: [] },
+  printers: { keyPath: 'id', indexes: [] },
+  security: { keyPath: 'id', indexes: [] },
+  audit_log: { keyPath: 'id', indexes: [{ name: 'createdAt', keyPath: 'createdAt', unique: false }] },
+  reprints: { keyPath: 'id', indexes: [{ name: 'docId', keyPath: 'docId', unique: false }] },
+  bills: {
+    keyPath: 'id',
+    indexes: [
+      { name: 'orderId', keyPath: 'orderId', unique: false },
+      { name: 'billNo', keyPath: 'billNo', unique: false },
+    ],
+  },
+  bill_items: { keyPath: 'id', indexes: [{ name: 'billId', keyPath: 'billId', unique: false }] },
+  payments: {
+    keyPath: 'id',
+    indexes: [
+      { name: 'billId', keyPath: 'billId', unique: false },
+      { name: 'orderId', keyPath: 'orderId', unique: false },
+      { name: 'requestKey', keyPath: 'requestKey', unique: false },
+    ],
+  },
+  refunds: {
+    keyPath: 'id',
+    indexes: [
+      { name: 'billId', keyPath: 'billId', unique: false },
+      { name: 'orderId', keyPath: 'orderId', unique: false },
+    ],
+  },
   kots: {
     keyPath: 'id',
     indexes: [
