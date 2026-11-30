@@ -16,6 +16,8 @@ export const DEFAULT_SETTINGS = {
   logo: '', // small picture saved on the device as text (data URL)
   tablesSeeded: false,
   sectionsSeeded: false,
+  masterPrinterId: null, // printer for the master KOT
+  billPrinterId: null, // printer for the customer bill
   masterKotEnabled: false, // also print one KOT with every item together, on the master printer
 };
 

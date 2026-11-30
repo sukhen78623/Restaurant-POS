@@ -18,7 +18,7 @@ export const ORDER_TYPE_LABEL = {
   swiggy: 'Swiggy',
 };
 
-export function createOrderService(db) {
+export function createOrderService(db, { security } = {}) {
   async function loadEditable(s, orderId) {
     const order = await s.orders.get(orderId);
     if (!order) throw new AppError('This order was not found.', 'not_found');
@@ -30,6 +30,7 @@ export function createOrderService(db) {
         'locked',
       );
     }
+    if (order.paymentStarted) throw new AppError('Payment has started on this order, so it cannot be changed.', 'locked');
     return order;
   }
 
@@ -190,12 +191,24 @@ export function createOrderService(db) {
   }
 
   // Cancelling keeps the order and its items in history, with the reason.
-  async function cancelOrder(orderId, reason) {
+  async function cancelOrder(orderId, reason, { password } = {}) {
     const clean = String(reason || '').trim();
     if (!clean) throw new AppError('Please give a reason for cancelling.');
-    return db.tx(['orders'], 'readwrite', async (s) => {
-      const order = await loadEditable(s, orderId);
+    if (security) await security.authorize('cancel', password);
+    return db.tx(['orders', 'bills', 'payments', 'refunds'], 'readwrite', async (s) => {
+      const order = await s.orders.get(orderId);
+      if (!order) throw new AppError('This order was not found.', 'not_found');
+      if (order.status === 'cancelled') throw new AppError('This order is already cancelled.', 'locked');
+      if (order.status !== 'open') throw new AppError('This order is settled. Use a refund to change it.', 'locked');
+      const pays = await s.payments.getAllByIndex('orderId', orderId);
+      const refs = await s.refunds.getAllByIndex('orderId', orderId);
+      if (pays.reduce((a, p) => a + p.amountPaise, 0) - refs.reduce((a, r) => a + r.amountPaise, 0) > 0) {
+        throw new AppError('Money was taken on this order. Refund the payments first, then cancel.', 'locked');
+      }
       const now = Date.now();
+      for (const b of await s.bills.getAllByIndex('orderId', orderId)) {
+        if (b.status === 'active') await s.bills.put({ ...b, status: 'void', voidReason: 'The order was cancelled.', updatedAt: now });
+      }
       const next = { ...order, status: 'cancelled', cancelReason: clean.slice(0, 200), cancelledAt: now, updatedAt: now };
       await s.orders.put(next);
       return next;

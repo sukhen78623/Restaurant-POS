@@ -36,6 +36,7 @@ export function createKotService(db) {
       const order = await s.orders.get(orderId);
       if (!order) throw new AppError('This order was not found.', 'not_found');
       if (order.status !== 'open') throw new AppError('Only an open order can be sent to the kitchen.', 'locked');
+      if (order.paymentStarted) throw new AppError('Payment has started on this order, so no more items can be sent.', 'locked');
 
       const lines = (await s.order_items.getAllByIndex('orderId', orderId))
         .filter((l) => !l.removed && !l.kotId)
