@@ -6,6 +6,7 @@ export async function settingsScreen({ svc, go, rerender }) {
   const s = await svc.settings.get();
   const areas = await svc.tables.listAreasWithTables();
   const sections = await svc.sections.listSections();
+  const printers = await svc.printers.listPrinters();
   const tableTotal = areas.reduce((a, x) => a + x.tables.length, 0);
   const field = (label, key, { optional = true, placeholder = '', type = 'text' } = {}) => {
     const input = h('input', { class: 't', type, value: s[key], placeholder, maxlength: '120', id: `f-${key}` });
@@ -94,6 +95,14 @@ export async function settingsScreen({ svc, go, rerender }) {
     h('button', { type: 'button', class: 'row tap card', style: 'min-height:56px', onclick: () => go('#/sections') },
       h('div', null, h('div', { class: 'name' }, 'Sections (Kitchen, Bar...)'), h('div', { class: 'meta' }, sections.map((x) => x.name).join(', '))),
       h('div', { class: 'muted' }, '›')),
+    h('label', { class: 'f' }, 'Security'),
+    h('button', { type: 'button', class: 'row tap card', style: 'min-height:56px', onclick: () => go('#/security') },
+      h('div', null, h('div', { class: 'name' }, 'Security and reprints'), h('div', { class: 'meta' }, 'Password, reprint limits, activity')),
+      h('div', { class: 'muted' }, '›')),
+    h('label', { class: 'f' }, 'Printers'),
+    h('button', { type: 'button', class: 'row tap card', style: 'min-height:56px', onclick: () => go('#/printers') },
+      h('div', null, h('div', { class: 'name' }, 'Printers'), h('div', { class: 'meta' }, printers.length ? printers.map((x) => x.name).join(', ') : 'No printer added yet')),
+      h('div', { class: 'muted' }, '›')),
     h('label', { class: 'f' }, 'Master KOT'),
     masterSeg,
     h('div', { class: 'muted', style: 'margin-top:4px' }, 'On: every time you send items to the kitchen, one extra ticket with all the items together is also made, for the master printer.'),
@@ -102,6 +111,6 @@ export async function settingsScreen({ svc, go, rerender }) {
       h('div', null, h('div', { class: 'name' }, 'Areas and tables'), h('div', { class: 'meta' }, `${areas.length} area${areas.length === 1 ? '' : 's'} · ${tableTotal} table${tableTotal === 1 ? '' : 's'}`)),
       h('div', { class: 'muted' }, '›')),
     h('button', { class: 'btn big full', style: 'margin-top:20px', onclick: save }, 'Save'),
-    h('div', { class: 'note-box' }, 'Printers, reprint limits and password protection arrive in the later phases where they are used.'),
+    
   );
 }

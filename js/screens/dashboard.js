@@ -3,14 +3,15 @@ import { formatPaise } from '../core/money.js';
 import { orderTitle, statusTag, timeText, startOfToday } from '../ui/format.js';
 
 export async function dashboardScreen({ svc, go }) {
-  const [settings, today, recent] = await Promise.all([
+  const [settings, today, recent, pay] = await Promise.all([
     svc.settings.get(),
     svc.orders.listOrders({ fromMs: startOfToday() }),
     svc.orders.listOrders({ limit: 6 }),
+    svc.bills.paymentSummary({ fromMs: startOfToday() }),
   ]);
   const counted = today.filter((o) => o.status !== 'cancelled');
   const open = counted.filter((o) => o.status === 'open');
-  const value = counted.reduce((a, o) => a + o.totals.total, 0);
+  const methodCard = (label, key) => h('div', { class: 'stat' }, h('div', { class: 'k' }, label), h('div', { class: 'v', style: 'font-size:22px' }, formatPaise(pay.byMethod[key])));
 
   return h(
     'div',
@@ -29,9 +30,12 @@ export async function dashboardScreen({ svc, go }) {
       { class: 'stats' },
       h('div', { class: 'stat' }, h('div', { class: 'k' }, 'Orders today'), h('div', { class: 'v' }, String(counted.length))),
       h('div', { class: 'stat' }, h('div', { class: 'k' }, 'Open orders'), h('div', { class: 'v' }, String(open.length))),
-      h('div', { class: 'stat', style: 'grid-column:1 / -1' }, h('div', { class: 'k' }, 'Order value today'), h('div', { class: 'v' }, formatPaise(value))),
+      h('div', { class: 'stat', style: 'grid-column:1 / -1' }, h('div', { class: 'k' }, 'Sales received today'), h('div', { class: 'v' }, formatPaise(pay.total))),
+      methodCard('Cash', 'cash'),
+      methodCard('UPI', 'upi'),
+      methodCard('Zomato', 'zomato'),
+      methodCard('Swiggy', 'swiggy'),
     ),
-    h('div', { class: 'note-box' }, 'Cash, UPI, Zomato and Swiggy sales will appear here after payments are added in a later phase.'),
     h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('h2', null, 'Recent orders'), h('a', { href: '#/orders', style: 'color:var(--brand);font-weight:600;font-size:14px' }, 'See all')),
     recent.length === 0
       ? h('div', { class: 'card muted' }, 'No orders yet. Tap “New Order” to start.')
