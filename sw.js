@@ -1,6 +1,6 @@
 // Keeps the app files on the device so it opens with no internet.
 // Bump VERSION whenever any app file changes, so phones pick up the new files.
-const VERSION = 'pos-v3-6';
+const VERSION = 'pos-v3-8';
 const FILES = [
   './',
   'index.html',
@@ -20,6 +20,16 @@ const FILES = [
   'js/services/tables.js',
   'js/services/sections.js',
   'js/services/kots.js',
+  'js/services/printers.js',
+  'js/services/security.js',
+  'js/services/bills.js',
+  'js/services/reprints.js',
+  'js/services/printing.js',
+  'js/print/escpos.js',
+  'js/print/render.js',
+  'js/print/templates.js',
+  'js/print/bluetooth.js',
+  'js/print/systemPrint.js',
   'js/ui/dom.js',
   'js/ui/format.js',
   'js/ui/image.js',
@@ -33,6 +43,9 @@ const FILES = [
   'js/screens/settings.js',
   'js/screens/tables.js',
   'js/screens/sections.js',
+  'js/screens/printers.js',
+  'js/screens/security.js',
+  'js/screens/lock.js',
   'js/screens/reports.js',
 ];
 
